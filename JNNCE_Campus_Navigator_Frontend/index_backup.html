@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JNNCE Campus Navigator</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand-mark">J</span>
+      <span><strong>JNNCE</strong><small>CAMPUS NAVIGATOR</small></span>
+    </a>
+    <nav>
+      <a href="#explore">Explore</a>
+      <a href="#map-section">Campus Map</a>
+      <a href="#about">About</a>
+    </nav>
+    <a class="top-action" href="#explore">Find a facility <span>↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <div class="eyebrow"><span class="pulse"></span> YOUR CAMPUS, MADE EASIER</div>
+        <h1>Find your way<br><em>around campus.</em></h1>
+        <p>Locate classrooms, offices, washrooms and everyday facilities at JNNCE — all in one place.</p>
+        <a class="hero-button" href="#explore">Explore campus <span>↓</span></a>
+        <div class="hero-note"><span>⌖</span> Search facilities · Explore categories · Get directions</div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="art-card card-back"><span>✦</span><b>Explore</b><small>Campus facilities</small></div>
+        <div class="art-card card-front"><div class="mini-map">
+          <span class="road road-a"></span><span class="road road-b"></span><span class="road road-c"></span>
+          <i class="pin pin-a">●</i><i class="pin pin-b">●</i><i class="pin pin-c">●</i>
+        </div><b>One campus.</b><small>Many places to discover.</small></div>
+        <div class="floating-tag">⌖ &nbsp; Find nearby</div>
+      </div>
+    </section>
+
+    <section class="search-panel" id="explore">
+      <div class="section-kicker">CAMPUS DIRECTORY</div>
+      <div class="search-heading">
+        <div><h2>Where do you want to go?</h2><p>Search by facility name or browse a category.</p></div>
+        <span class="directory-count" id="result-count">Loading facilities…</span>
+      </div>
+      <label class="search-box">
+        <span class="search-icon">⌕</span>
+        <input id="search-input" type="search" placeholder="Try “Admission Office” or “Library”…" autocomplete="off">
+        <kbd>SEARCH</kbd>
+      </label>
+      <div class="categories" id="category-list" aria-label="Facility categories">
+        <button class="category active" data-category="All">✦ <span>All facilities</span></button>
+        <button class="category" data-category="Academic">▤ <span>Academic</span></button>
+        <button class="category" data-category="Administration">▣ <span>Administration</span></button>
+        <button class="category" data-category="Washrooms">♧ <span>Washrooms</span></button>
+        <button class="category" data-category="Food">☕ <span>Food</span></button>
+        <button class="category" data-category="Hostels">⌂ <span>Hostels</span></button>
+        <button class="category" data-category="Sports">⚽ <span>Sports</span></button>
+        <button class="category" data-category="Transport">⌖ <span>Transport</span></button>
+        <button class="category" data-category="Health & Safety">＋ <span>Health & safety</span></button>
+        <button class="category" data-category="Other">✧ <span>Other</span></button>
+      </div>
+    </section>
+
+    <section class="content-grid">
+      <div class="facilities-column">
+        <div class="list-heading"><div><div class="section-kicker">DISCOVER PLACES</div><h2>Campus facilities</h2></div>
+          <span class="sort-label">A directory for everyone</span></div>
+        <div id="facility-list" class="facility-list"></div>
+        <div id="empty-state" class="empty-state hidden"><div>⌕</div><h3>No matching facilities</h3><p>Try another name or choose a different category.</p><button id="clear-search">Clear filters</button></div>
+      </div>
+      <aside class="quick-card">
+        <div class="quick-icon">⌖</div><div class="section-kicker">QUICK NAVIGATION</div>
+        <h3>Going somewhere?</h3>
+        <p>Choose where you're starting and where you need to go. The connected backend will calculate a walking route using verified campus pathways.</p>
+        <label for="start-select">STARTING POINT</label>
+        <select id="start-select"><option value="">Select starting point</option></select>
+        <label for="destination-select">DESTINATION</label>
+        <select id="destination-select"><option value="">Select destination</option></select>
+        <button id="directions-button" class="primary-button">Get directions <span>→</span></button>
+        <p id="route-message" class="route-message" role="status">Route guidance will appear here.</p>
+        <div class="quick-foot"><span>✦</span> Routes depend on surveyed walkways.</div>
+      </aside>
+    </section>
+
+    <section class="map-section" id="map-section">
+      <div class="map-heading"><div><div class="section-kicker">VISUAL DIRECTORY</div><h2>Explore the campus map</h2><p>Select a facility to view its marker when verified coordinates are available.</p></div>
+        <div class="map-legend"><span><i class="legend-dot"></i> Verified location</span><span><i class="legend-dot pending"></i> Awaiting survey</span></div>
+      </div>
+      <div id="map"></div>
+      <div class="map-caption"><span>ⓘ</span> Map markers and walking routes will appear when the backend supplies verified coordinates and pathway data.</div>
+    </section>
+
+    <section class="about-strip" id="about">
+      <div><div class="section-kicker">BUILT FOR THE JNNCE COMMUNITY</div><h2>Less searching.<br><em>More exploring.</em></h2></div>
+      <p>One simple place to find the facilities that make your campus day easier — from academic blocks to student services and everyday essentials.</p>
+      <a href="#explore">Explore directory ↗</a>
+    </section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="#"><span class="brand-mark">J</span><span><strong>JNNCE</strong><small>CAMPUS NAVIGATOR</small></span></a><span>Campus made easier, one destination at a time.</span><span>Student project · JNNCE</span></footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="script.js"></script>
+</body>
+</html>
