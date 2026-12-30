@@ -23,7 +23,7 @@ const icons = {
 
 let facilities = [];
 let activeCategory = "All";
-let map, markerLayer, routeLayer;
+let map, markerLayer, routeLayer, labelLayer;
 
 const listEl = document.getElementById("facility-list");
 const searchInput = document.getElementById("search-input");
@@ -378,10 +378,12 @@ function initMap() {
     scrollWheelZoom: false
   }).setView([13.9655, 75.5785], 16);
 
- L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+ L.tileLayer("https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png?key=cb1_5xkd_2_49c785aff81bd1ef04e5031b",  {
+  subdomains: "abcd",
+  maxZoom: 18,
+  attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
 }).addTo(map);
+labelLayer = L.layerGroup().addTo(map);
   markerLayer = L.layerGroup().addTo(map);
   routeLayer = L.layerGroup().addTo(map);
 }
@@ -408,8 +410,10 @@ function updateMap(places = facilities, fitAll = true) {
 
     marker.bindPopup(
       `<strong>${escapeHTML(place.name)}</strong><br>` +
-      `${escapeHTML(place.category)}<br>` +
-      `${escapeHTML(place.building || "")}`
+      
+      `${escapeHTML(place.building || "")}` +
+      `${place.building && place.floor ? " · " : ""}` +
+      `${escapeHTML(place.floor || "")}`
     );
   });
 
@@ -427,6 +431,36 @@ function updateMap(places = facilities, fitAll = true) {
     });
   }
 }
+function renderFacilityLabels() {
+  labelLayer.clearLayers();
+
+  facilities.forEach(place => {
+    if (!place.latitude || !place.longitude) return;
+
+    const label = L.marker(
+      [Number(place.latitude), Number(place.longitude)],
+      {
+        icon: L.divIcon({
+          className: "campus-label",
+          html: escapeHTML(place.name),
+          iconSize: [140, 24],
+          iconAnchor: [70, 12]
+        })
+      }
+    ).addTo(labelLayer);
+
+    label.bindPopup(
+      `<strong>${escapeHTML(place.name)}</strong><br>` +
+      `${escapeHTML(place.building || "")}` +
+      `${place.building && place.floor ? " · " : ""}` +
+      `${escapeHTML(place.floor || "")}`
+    );
+  });
+}
+    
+  
+  
+
 
 function renderFacilities() {
   const query = searchInput.value.trim().toLowerCase();
@@ -437,7 +471,7 @@ function renderFacilities() {
       place.category === activeCategory;
 
     const searchable =
-      `${place.name} ${place.category} ${place.building || ""} ${place.description || ""}`.toLowerCase();
+      `${place.name} ${place.category} ${place.building || ""} ${place.floor || ""} ${place.description || ""}`.toLowerCase();
 
     return matchesCategory && searchable.includes(query);
   });
@@ -460,9 +494,6 @@ function renderFacilities() {
 
         <div class="facility-meta">
           <span class="tag">${escapeHTML(place.category)}</span>
-          <span class="status">
-            ${place.verified ? "✓ Verified" : "To be verified"}
-          </span>
         </div>
 
         <div class="facility-actions">
@@ -480,6 +511,7 @@ function renderFacilities() {
 
   emptyEl.classList.toggle("hidden", filtered.length !== 0);
 }
+
 
 function populateSelects() {
   const options = facilities.map(p =>
@@ -523,7 +555,8 @@ async function loadFacilities() {
 
   renderFacilities();
   populateSelects();
-  updateMap();
+  renderFacilityLabels();
+  updateMap([], false);
 }
 
 document.getElementById("category-list").addEventListener("click", event => {
@@ -783,5 +816,6 @@ destinationMarker.bindTooltip(
       error.message || "Unable to load the walking route.";
   }
 });
+
 initMap();
 loadFacilities();
