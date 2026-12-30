@@ -7,17 +7,15 @@
 const API_BASE = "http://127.0.0.1:5000/api";
 
 const icons = {
-  Department: "=ƒÅó",
-  Facility: "=ƒôì",
-  Office: "=ƒÅ¢n+Å",
-  Academic: "=ƒôÜ",
-  Administration: "=ƒÅó",
-  Washrooms: "=ƒÜ+",
-  Food: "=ƒì+n+Å",
-  Hostels: "=ƒÅá",
-  Sports: "GÜ+",
-  Transport: "=ƒÜî",
-  Other: "=ƒôî"
+  Academic: "ğŸ“",
+  Administration: "ğŸ¢",
+  Washrooms: "ğŸš»",
+  Food: "ğŸ½ï¸",
+  Hostels: "ğŸ ",
+  Sports: "âš½",
+  Transport: "ğŸšŒ",
+  "Health & Safety": "ğŸ¥",
+  Other: "ğŸ“"
 };
 
 let facilities = [];
@@ -212,12 +210,12 @@ function renderFacilities() {
       place.room_number
         ? `Room ${place.room_number}`
         : ""
-    ].filter(Boolean).join(" GÇó ");
+    ].filter(Boolean).join(" Gï¿½ï¿½ ");
 
     return `
       <article class="facility-card">
         <div class="facility-icon">
-          ${icons[place.category] || "=ƒôì"}
+          ${icons[place.category] || "=ï¿½ï¿½ï¿½"}
         </div>
 
         <div class="facility-info">
@@ -237,7 +235,7 @@ function renderFacilities() {
             </span>
 
             <span class="status">
-              ${place.verified ? "G£ô Verified" : "To be verified"}
+              ${place.verified ? "Gï¿½ï¿½ Verified" : "To be verified"}
             </span>
           </div>
 
@@ -249,11 +247,11 @@ function renderFacilities() {
 
           <div class="facility-actions">
             <button data-action="show" data-id="${place.id}">
-              View on map Gåù
+              View on map Gï¿½ï¿½
             </button>
 
             <button data-action="destination" data-id="${place.id}">
-              Set destination GåÆ
+              Set destination Gï¿½ï¿½
             </button>
           </div>
         </div>
