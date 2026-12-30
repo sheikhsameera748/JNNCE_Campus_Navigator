@@ -1,0 +1,6 @@
+location_name,category,building,floor,latitude,longitude,verified,notes
+ISE Department,Department,JNNCE Main Building,Second Floor,,,,
+ECE Department,Department,JNNCE Main Building,Ground Floor,,,,
+ETE Department,Department,JNNCE Main Building,First Floor,,,,
+Waiting Room,Facility,JNNCE Main Building,Ground Floor,,,,
+Principal's Chamber,Office,JNNCE Main Building,First Floor,,,,

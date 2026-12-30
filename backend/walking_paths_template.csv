@@ -1,0 +1,5 @@
+start_location,end_location,distance_metres,bidirectional,path_verified,notes
+Main Gate,Library,,,,
+Library,Canteen,,,,
+Canteen,Main Block,,,,
+Main Block,ISE Department,,,,

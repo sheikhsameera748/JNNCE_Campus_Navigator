@@ -1,49 +1,45 @@
-JNNCE Campus Navigation System
+# JNNCE Campus Navigator — API Documentation
 
-Backend API Documentation
+Base URL during local development: `http://127.0.0.1:5000`
 
-Base URL: "http://127.0.0.1:5000"
+All responses are JSON. The backend uses Flask, SQLite and Flask-CORS.
 
-1. Home API
+## Endpoints
 
-- Method: GET
-- URL: "/"
-- Purpose: Checks whether the backend is running.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/` | Backend health message |
+| GET | `/api/facilities` | All facilities with building/floor fields |
+| GET | `/api/facilities/{id}` | One facility; 404 if missing |
+| GET | `/api/search?q={term}` | Search facility name, category and room number |
+| GET | `/api/categories` | Distinct database categories |
+| GET | `/api/locations` | Facility records |
+| GET | `/api/buildings` | Buildings |
+| GET | `/api/buildings/{id}/floors` | Floors in a building |
+| GET | `/api/floors/{id}/facilities` | Facilities on a floor, including building/floor labels |
+| GET | `/api/navigation/status` | Verified navigation readiness |
+| POST | `/api/route` | Request a verified walking route |
+| GET | `/api/route/{start}/{end}` | Legacy name-based route endpoint |
 
-2. Get All Facilities
+## Route request
 
-- Method: GET
-- URL: "/api/facilities"
-- Purpose: Returns all available facilities.
+`POST /api/route` accepts JSON: `{"start_id": 1, "destination_id": 2}`.
 
-3. Get Facility by ID
+A successful response includes `start`, `destination`, `distance_meters`, `coordinates` (each point is `[latitude, longitude]`), `estimated_walking_time_minutes`, `directions` and `verified: true`.
 
-- Method: GET
-- URL: "/api/facilities/1"
-- Purpose: Returns details of a particular facility.
+The endpoint returns HTTP 503 while verified campus walking-path and coordinate data is unavailable. Missing IDs or identical start/destination values return HTTP 400; unknown facility IDs return HTTP 404. It never substitutes straight-line distance.
 
-4. Search Facilities
+## Navigation data files
 
-- Method: GET
-- URL: "/api/search?q=library"
-- Purpose: Searches facilities by name or category.
+`campus_survey_template.csv` requires a facility name, valid latitude/longitude and `verified` set to `yes`/`true`/`1`/`verified`. `walking_paths_template.csv` requires start/end names, a positive distance in metres, and `path_verified` set to an accepted true value. Set `bidirectional` to a true value only when the surveyed path is walkable in both directions. Every graph node must have verified coordinates. Do not mark a row verified until the team has surveyed and confirmed it.
 
-5. Get Categories
+## Current navigation status
 
-- Method: GET
-- URL: "/api/categories"
-- Purpose: Returns available facility categories.
+The supplied CSV files contain only blank/unverified templates. Expected status is `ready_for_navigation: false`, with zero graph locations and zero coordinate locations. This is intentional and prevents fabricated campus directions.
 
-6. Get Locations
+## Error handling
 
-- Method: GET
-- URL: "/api/locations"
-- Purpose: Returns campus location names.
-
-7. Find Shortest Route
-
-- Method: GET
-- URL: "/api/route/Main-Gate/Main-Block"
-- Purpose: Calculates the shortest route using Dijkstra's algorithm.
-
-Technology: Python, Flask, Flask-CORS, SQLite (planned integration), Dijkstra's Algorithm.
+- 400: missing route IDs or identical route endpoints; database constraint errors
+- 404: facility/building/floor not found or requested route location unavailable
+- 503: navigation data not yet verified
+- 500: database operation failed

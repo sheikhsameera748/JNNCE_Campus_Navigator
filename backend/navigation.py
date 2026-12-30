@@ -1,39 +1,53 @@
+
 import heapq
 
-# Temporary sample graph
-graph = {
-    "Main Gate": {"Library": 100, "Canteen": 150},
-    "Library": {"Main Gate": 100, "Main Block": 80},
-    "Canteen": {"Main Gate": 150, "Main Block": 120},
-    "Main Block": {"Library": 80, "Canteen": 120}
-}
-
-# Temporary coordinates (replace with surveyed campus coordinates)
-coordinates = {
-    "Main Gate": [13.0100, 76.1000],
-    "Library": [13.0105, 76.1005],
-    "Canteen": [13.0110, 76.1010],
-    "Main Block": [13.0115, 76.1015]
-}
+try:
+    from .campus_graph import (
+        CAMPUS_GRAPH,
+        CAMPUS_COORDINATES
+    )
+except ImportError:
+    from campus_graph import (
+        CAMPUS_GRAPH,
+        CAMPUS_COORDINATES
+    )
 
 WALKING_SPEED = 80  # metres per minute
 
 
 def shortest_path(start, end):
 
-    if start not in graph:
-        raise ValueError(f"Unknown starting point: {start}")
+    # Check whether verified campus data is available
+    if not CAMPUS_GRAPH:
+        raise ValueError(
+            "Verified campus walking-path data is not available yet."
+        )
 
-    if end not in graph:
-        raise ValueError(f"Unknown destination: {end}")
+    # Validate locations
+    if start not in CAMPUS_GRAPH:
+        raise ValueError(
+            f"Unknown starting point: {start}"
+        )
 
-    distances = {place: float("inf") for place in graph}
+    if end not in CAMPUS_GRAPH:
+        raise ValueError(
+            f"Unknown destination: {end}"
+        )
+
+    # Initialize distances
+    distances = {
+        place: float("inf")
+        for place in CAMPUS_GRAPH
+    }
+
     distances[start] = 0
 
     previous = {}
     queue = [(0, start)]
 
+    # Dijkstra's shortest-path algorithm
     while queue:
+
         distance, current = heapq.heappop(queue)
 
         if distance > distances[current]:
@@ -42,33 +56,65 @@ def shortest_path(start, end):
         if current == end:
             break
 
-        for neighbour, weight in graph[current].items():
+        for neighbour, weight in CAMPUS_GRAPH[current].items():
+
             new_distance = distance + weight
 
             if new_distance < distances[neighbour]:
+
                 distances[neighbour] = new_distance
                 previous[neighbour] = current
-                heapq.heappush(queue, (new_distance, neighbour))
 
+                heapq.heappush(
+                    queue,
+                    (new_distance, neighbour)
+                )
+
+    # Check route availability
     if distances[end] == float("inf"):
-        return None
+        raise ValueError(
+            f"No verified walking route exists between "
+            f"{start} and {end}"
+        )
 
+    # Reconstruct path
     path = []
     current = end
 
     while current != start:
+
         path.append(current)
+
+        if current not in previous:
+            raise ValueError("Unable to reconstruct route")
+
         current = previous[current]
 
     path.append(start)
     path.reverse()
 
+    # Validate coordinates for every location
+    missing = [
+        place for place in path
+        if place not in CAMPUS_COORDINATES
+    ]
+
+    if missing:
+        raise ValueError(
+            "Verified coordinates unavailable for: "
+            + ", ".join(missing)
+        )
+
     route_coordinates = [
-        coordinates[place] for place in path
+        CAMPUS_COORDINATES[place]
+        for place in path
     ]
 
     distance = distances[end]
-    walking_time = round(distance / WALKING_SPEED, 1)
+
+    walking_time = round(
+        distance / WALKING_SPEED, 1
+    )
 
     directions = [
         f"Proceed from {path[i]} to {path[i + 1]}"
