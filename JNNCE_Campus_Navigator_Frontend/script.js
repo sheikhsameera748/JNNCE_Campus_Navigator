@@ -7,17 +7,17 @@
 const API_BASE = "http://127.0.0.1:5000/api";
 
 const icons = {
-  Department: "ğŸ¢",
-  Facility: "ğŸ“",
-  Office: "ğŸ›ï¸",
-  Academic: "ğŸ“š",
-  Administration: "ğŸ¢",
-  Washrooms: "ğŸš»",
-  Food: "ğŸ½ï¸",
-  Hostels: "ğŸ ",
-  Sports: "âš½",
-  Transport: "ğŸšŒ",
-  Other: "ğŸ“Œ"
+  Department: "=ƒÅó",
+  Facility: "=ƒôì",
+  Office: "=ƒÅ¢n+Å",
+  Academic: "=ƒôÜ",
+  Administration: "=ƒÅó",
+  Washrooms: "=ƒÜ+",
+  Food: "=ƒì+n+Å",
+  Hostels: "=ƒÅá",
+  Sports: "GÜ+",
+  Transport: "=ƒÜî",
+  Other: "=ƒôî"
 };
 
 let facilities = [];
@@ -212,12 +212,12 @@ function renderFacilities() {
       place.room_number
         ? `Room ${place.room_number}`
         : ""
-    ].filter(Boolean).join(" â€¢ ");
+    ].filter(Boolean).join(" GÇó ");
 
     return `
       <article class="facility-card">
         <div class="facility-icon">
-          ${icons[place.category] || "ğŸ“"}
+          ${icons[place.category] || "=ƒôì"}
         </div>
 
         <div class="facility-info">
@@ -237,7 +237,7 @@ function renderFacilities() {
             </span>
 
             <span class="status">
-              ${place.verified ? "âœ“ Verified" : "To be verified"}
+              ${place.verified ? "G£ô Verified" : "To be verified"}
             </span>
           </div>
 
@@ -249,11 +249,11 @@ function renderFacilities() {
 
           <div class="facility-actions">
             <button data-action="show" data-id="${place.id}">
-              View on map â†—
+              View on map Gåù
             </button>
 
             <button data-action="destination" data-id="${place.id}">
-              Set destination â†’
+              Set destination GåÆ
             </button>
           </div>
         </div>
@@ -585,3 +585,58 @@ document.getElementById("directions-button")
 /* Start the application. */
 initMap();
 loadFacilities();
+
+// Highlight an exact facility search on the map.
+searchInput.addEventListener("keydown", event => {
+  if (event.key !== "Enter") return;
+
+  event.preventDefault();
+
+  const query = searchInput.value.trim().toLowerCase();
+
+  if (!query) {
+    updateMap();
+    renderFacilities();
+    return;
+  }
+
+  const place = facilities.find(
+    item => item.name.toLowerCase() === query
+  );
+
+  renderFacilities();
+
+  if (!place) {
+    routeMessage.textContent =
+      "No exact facility name found. Please check your spelling.";
+    return;
+  }
+
+  if (!hasCoordinates(place)) {
+    routeMessage.textContent =
+      `${place.name}: verified coordinates are not available.`;
+    return;
+  }
+
+  map.setView([
+    Number(place.latitude),
+    Number(place.longitude)
+  ], 19);
+
+  markerLayer.eachLayer(marker => {
+    if (
+      marker.getLatLng().lat === Number(place.latitude) &&
+      marker.getLatLng().lng === Number(place.longitude)
+    ) {
+      marker.openPopup();
+    }
+  });
+
+  document.getElementById("map-section").scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+
+  routeMessage.textContent =
+    `${place.name} highlighted on the map.`;
+});
