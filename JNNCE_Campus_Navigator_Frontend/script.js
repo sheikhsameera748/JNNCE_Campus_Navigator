@@ -373,19 +373,62 @@ const demoFacilities = [
   }
 ];
 
+// Restore available floor information
+const floorById = {
+  "girls-waiting-room": "Ground Floor",
+  "ece": "Ground Floor",
+
+  "ete": "First Floor",
+  "admin-office": "First Floor",
+  "principal-chamber": "First Floor",
+
+  "ise": "Second Floor",
+  "is-lab1": "Second Floor",
+  "is-lab2": "Second Floor",
+  "is-lab3": "Second Floor",
+  "is-lab4": "Second Floor",
+  "is-lab5": "Second Floor",
+
+  "library": "Ground and Second Floors"
+};
+const buildingNameById = {
+  "girls-waiting-room": "Silver Jubilee Building (B01)",
+  "ete": "Silver Jubilee Building (B01)",
+  "principal-chamber": "Silver Jubilee Building (B01)",
+  "ece": "Silver Jubilee Building (B01)",
+  "ise": "Silver Jubilee Building (B01)",
+  "is-lab1": "Silver Jubilee Building (B01)",
+  "is-lab2": "Silver Jubilee Building (B01)",
+  "is-lab3": "Silver Jubilee Building (B01)",
+  "is-lab4": "Silver Jubilee Building (B01)",
+  "is-lab5": "Silver Jubilee Building (B01)"
+};
+
+demoFacilities.forEach(place => {
+  if (buildingNameById[place.id]) {
+    place.building = buildingNameById[place.id];
+  }
+});
+
+// Add floor to every facility
+demoFacilities.forEach(place => {
+  place.floor = floorById[place.id] || "To be verified";
+});
+
 function initMap() {
   map = L.map("map", {
     scrollWheelZoom: false
   }).setView([13.9655, 75.5785], 16);
 
- L.tileLayer("https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png?key=cb1_5xkd_2_49c785aff81bd1ef04e5031b",  {
+ L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png?key=cb1_5xkd_2_49c785aff81bd1ef04e5031b", {
   subdomains: "abcd",
   maxZoom: 18,
   attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
 }).addTo(map);
+
 labelLayer = L.layerGroup().addTo(map);
-  markerLayer = L.layerGroup().addTo(map);
-  routeLayer = L.layerGroup().addTo(map);
+markerLayer = L.layerGroup().addTo(map);
+routeLayer = L.layerGroup().addTo(map);
 }
 
 function hasCoordinates(place) {
@@ -706,19 +749,58 @@ document.getElementById("clear-search").addEventListener("click", () => {
 
 
 
+
+function decodePolyline6(encoded) {
+  let index = 0;
+  let lat = 0;
+  let lon = 0;
+  const coordinates = [];
+
+  while (index < encoded.length) {
+    let result = 0;
+    let shift = 0;
+    let byte;
+
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+
+    lat += (result & 1) ? ~(result >> 1) : (result >> 1);
+
+    result = 0;
+    shift = 0;
+
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+
+    lon += (result & 1) ? ~(result >> 1) : (result >> 1);
+
+    coordinates.push([
+      lat / 1000000,
+      lon / 1000000
+    ]);
+  }
+
+  return coordinates;
+}
+
+
 document.getElementById("directions-button").addEventListener("click", async () => {
   const startId = startSelect.value;
   const destinationId = destinationSelect.value;
 
   if (!startId || !destinationId) {
-    routeMessage.textContent =
-      "Please select both a starting point and a destination.";
+    routeMessage.textContent = "Please select both locations.";
     return;
   }
 
   if (startId === destinationId) {
-    routeMessage.textContent =
-      "Your starting point and destination are the same.";
+    routeMessage.textContent = "Starting point and destination cannot be the same.";
     return;
   }
 
@@ -730,9 +812,13 @@ document.getElementById("directions-button").addEventListener("click", async () 
     place => String(place.id) === destinationId
   );
 
-  if (!startPlace || !destinationPlace) {
-    routeMessage.textContent =
-      "Selected locations could not be found.";
+  if (
+    !startPlace ||
+    !destinationPlace ||
+    !hasCoordinates(startPlace) ||
+    !hasCoordinates(destinationPlace)
+  ) {
+    routeMessage.textContent = "Location coordinates are unavailable.";
     return;
   }
 
@@ -740,70 +826,133 @@ document.getElementById("directions-button").addEventListener("click", async () 
 
   try {
     const response = await fetch(
-      `${API_BASE}/route/${encodeURIComponent(
-        startPlace.name.replaceAll(" ", "-")
-      )}/${encodeURIComponent(
-        destinationPlace.name.replaceAll(" ", "-")
-      )}`
+      "https://valhalla1.openstreetmap.de/route",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Client-Id": "JNNCE-Campus-Navigator"
+        },
+        body: JSON.stringify({
+          locations: [
+            {
+              lat: Number(startPlace.latitude),
+              lon: Number(startPlace.longitude)
+            },
+            {
+              lat: Number(destinationPlace.latitude),
+              lon: Number(destinationPlace.longitude)
+            }
+          ],
+          costing: "pedestrian",
+          units: "kilometers"
+        })
+      }
     );
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "Could not find a walking route.");
+      throw new Error(
+        data.error || data.status_message || "Routing service unavailable."
+      );
     }
 
-    if (!data.route_coordinates || data.route_coordinates.length < 2) {
+    if (!data.trip || !data.trip.legs || !data.trip.legs.length) {
+      throw new Error("No walking route was found between these locations.");
+    }
+
+    const routeCoordinates = decodePolyline6(
+      data.trip.legs[0].shape
+    );
+
+    if (routeCoordinates.length < 2) {
       throw new Error("The routing service returned an invalid route.");
     }
 
-    // Remove the previous route.
     routeLayer.clearLayers();
-    // Mark the starting point.
-const startMarker = L.marker([
-  Number(startPlace.latitude),
-  Number(startPlace.longitude)
-]).addTo(routeLayer);
 
-startMarker.bindTooltip("START: " + startPlace.name, {
-  permanent: true,
-  direction: "top",
-  className: "start-label"
-});
+    const startMarker = L.marker([
+      Number(startPlace.latitude),
+      Number(startPlace.longitude)
+    ]).addTo(routeLayer);
 
-// Mark the destination.
-const destinationMarker = L.marker([
-  Number(destinationPlace.latitude),
-  Number(destinationPlace.longitude)
-]).addTo(routeLayer);
+    startMarker.bindTooltip("START: " + startPlace.name, {
+      permanent: true,
+      direction: "top",
+      className: "start-label"
+    });
 
-destinationMarker.bindTooltip(
-  "DESTINATION: " + destinationPlace.name,
-  {
-    permanent: true,
-    direction: "top",
-    className: "destination-label"
-  }
-);
+    const destinationMarker = L.marker([
+      Number(destinationPlace.latitude),
+      Number(destinationPlace.longitude)
+    ]).addTo(routeLayer);
 
-    // Draw the actual OpenStreetMap route.
-    const route = L.polyline(
-      data.route_coordinates,
+    destinationMarker.bindTooltip(
+      "DESTINATION: " + destinationPlace.name,
       {
-        color: "#267e78",
-        weight: 6,
-        opacity: 0.95
+        permanent: true,
+        direction: "top",
+        className: "destination-label"
       }
-    ).addTo(routeLayer);
+    );
 
-    // Fit the map to the route.
+    const route = L.polyline(routeCoordinates, {
+      color: "#267e78",
+      weight: 6,
+      opacity: 0.95
+    }).addTo(routeLayer);
+
     map.fitBounds(route.getBounds(), {
       padding: [50, 50]
     });
+    console.log("Map visible:", map.getContainer().offsetWidth, map.getContainer().offsetHeight);
+console.log("Label layer count:", labelLayer.getLayers().length);
+console.log("Marker layer count:", markerLayer.getLayers().length);
+console.log("Route layer count:", routeLayer.getLayers().length);
+console.log("Tile layers:", map.hasLayer(map._layers[Object.keys(map._layers).find(id => map._layers[id] instanceof L.TileLayer)]));
+console.log(
+  "Visible labels:",
+  document.querySelectorAll(".campus-label").length
+);
+
+console.log(
+  "Visible label elements:",
+  [...document.querySelectorAll(".campus-label")].map(el => ({
+    text: el.textContent,
+    display: getComputedStyle(el).display,
+    visibility: getComputedStyle(el).visibility,
+    opacity: getComputedStyle(el).opacity
+  }))
+);
+const firstLabel = document.querySelector(".campus-label");
+
+console.log("FIRST LABEL STYLE:", firstLabel ? {
+  text: firstLabel.textContent,
+  color: getComputedStyle(firstLabel).color,
+  background: getComputedStyle(firstLabel).backgroundColor,
+  opacity: getComputedStyle(firstLabel).opacity,
+  visibility: getComputedStyle(firstLabel).visibility,
+  zIndex: getComputedStyle(firstLabel).zIndex
+} : "No label found");
+
+console.log("MAP TILE IMAGES:",
+  [...document.querySelectorAll(".leaflet-tile")].map(tile => ({
+    loaded: tile.complete,
+    width: tile.naturalWidth,
+    height: tile.naturalHeight
+  })).slice(0, 5)
+);
+    const distanceKm = data.trip.summary.length;
+    const timeMinutes = Math.round(data.trip.summary.time / 60);
+
+    const distanceText = distanceKm < 1
+      ? Math.round(distanceKm * 1000) + " metres"
+      : distanceKm.toFixed(2) + " km";
 
     routeMessage.textContent =
-      `Walking route: ${data.start} to ${data.destination}. ` +
-      `Distance: Placeholder. Walking time: Placeholder.`;
+      `Walking route: ${startPlace.name} to ${destinationPlace.name}. ` +
+      `Distance: ${distanceText}. Estimated time: ${timeMinutes} minutes.`;
 
     document.getElementById("map-section").scrollIntoView({
       behavior: "smooth"
@@ -813,7 +962,7 @@ destinationMarker.bindTooltip(
     console.error("Walking route error:", error);
 
     routeMessage.textContent =
-      error.message || "Unable to load the walking route.";
+      error.message || "Unable to find a walking route.";
   }
 });
 
